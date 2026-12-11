@@ -18,7 +18,8 @@ right-click, Run as administrator).
 3. Removes any previous Sunshine, lays the new build down, runs the portable
    installer and the service. The portable installer puts in all four drivers
    the shop needs: virtual display (ZakoVDD), virtual mouse (Zako Virtual
-   Mouse), gamepad (ViGEmBus) and virtual mic (VB-CABLE).
+   Mouse), gamepad (ViGEmBus) and virtual mic (VB-CABLE), and since v1.1.0
+   also usbip-win2 for USB sharing.
 4. Lists those four drivers as OK / MISSING / NOT WORKING (exit code 3 when one
    is not OK).
 5. Checks that the virtual display can actually create monitors (the
@@ -55,6 +56,15 @@ reboot. Do not install while a customer is streaming.
 
 The program is Sunshine (GPL-3.0), via Sunshine-Foundation and
 foundation-sunshine. This installer script is under the same license.
+
+Two parts of the program are under AGPL-3.0, with their source:
+
+- 0JAY Web Bridge (playing in the browser, `tools\web-bridge`), based on
+  moonlight-web-stream: `0JAY-Web-Bridge-90c3008-source.zip` on the
+  [v1.1.0 release](https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/tag/v1.1.0).
+- 0JAY Remote (remote desktop, `tools\0jay-remote`), based on TailRemote by
+  Lewis Orton: `tools\0jay-remote\0JAY-Remote-source.zip` inside the program,
+  also served at `/source` of the remote desktop page.
 
 ## Rolling out to the whole shop
 
