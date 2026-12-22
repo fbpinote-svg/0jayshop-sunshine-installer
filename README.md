@@ -60,8 +60,8 @@ foundation-sunshine. This installer script is under the same license.
 Two parts of the program are under AGPL-3.0, with their source:
 
 - 0JAY Web Bridge (playing in the browser, `tools\web-bridge`), based on
-  moonlight-web-stream: `0JAY-Web-Bridge-90c3008-source.zip` on the
-  [v1.1.0 release](https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/tag/v1.1.0).
+  moonlight-web-stream: `0JAY-Web-Bridge-57037ed-source.zip` on the
+  [v1.2.0 release](https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/tag/v1.2.0).
 - 0JAY Remote (remote desktop, `tools\0jay-remote`), based on TailRemote by
   Lewis Orton: `tools\0jay-remote\0JAY-Remote-source.zip` inside the program,
   also served at `/source` of the remote desktop page.

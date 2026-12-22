@@ -32,9 +32,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # --- what to fetch (filled in when the release is published) ------------------
-$Version      = 'v1.1.0'
-$ZipUrl       = 'https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/download/v1.1.0/Sunshine-v1.1.0-public.zip'
-$ZipSha256    = 'd6c639f35b4d989310808b28b0d61c2825a0bc7e6fad722abe0c0a44e2834393'
+$Version      = 'v1.2.0'
+$ZipUrl       = 'https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/download/v1.2.0/Sunshine-v1.2.0-public.zip'
+$ZipSha256    = 'bfa0c158c443f89953f6e5150a320e02be3c2904e8f3f4e43b5ba6bf5a9292a9'
 
 function Say([string]$m, [string]$c = 'Gray') { Write-Host $m -ForegroundColor $c }
 function Done([int]$code) {
