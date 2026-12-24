@@ -2,23 +2,27 @@
 #
 # Run this on a shop client in an elevated Windows PowerShell:
 #
-#   iwr -useb https://raw.githubusercontent.com/fbpinote-svg/0jayshop-sunshine-installer/main/install.ps1 | iex
+#   iwr -useb https://raw.githubusercontent.com/fbpinote-svg/0jayshop-sunshine-installer/beta/install.ps1 | iex
 #
 # To also seed the real shop config (IP map + web login) from a file you carry
 # on a USB stick - the config is NOT on GitHub - pass -ShopConfig:
 #
-#   & ([scriptblock]::Create((iwr -useb https://raw.githubusercontent.com/fbpinote-svg/0jayshop-sunshine-installer/main/install.ps1))) -ShopConfig 'E:\shop-config'
+#   & ([scriptblock]::Create((iwr -useb https://raw.githubusercontent.com/fbpinote-svg/0jayshop-sunshine-installer/beta/install.ps1))) -ShopConfig 'E:\shop-config'
 #
 # The program is downloaded from the public release and its SHA256 is checked
 # against the value pinned below, so a tampered or man-in-the-middled download
 # is refused before anything on the machine is touched. The shop config never
 # travels over GitHub; only the generic program does.
 #
+# This is the TEST channel (branch "beta"). The stable installer is on "main".
+# An existing install keeps its settings (the config folder is carried over and a
+# copy is left next to the install folder). Pass -Mode clean to start from zero.
+#
 # ASCII only: Windows PowerShell 5.1 misreads Thai in BOM-less UTF-8.
 
 param(
     [ValidateSet('', 'update', 'clean')]
-    [string]$Mode = 'clean',
+    [string]$Mode = 'update',
     [string]$ShopConfig = '',
     # Two gzip+base64 strings: sunshine.conf, then sunshine_state.json. The real
     # shop config travels inside the pasted command (on the operator's machines),
@@ -32,9 +36,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # --- what to fetch (filled in when the release is published) ------------------
-$Version      = 'v1.2.0'
-$ZipUrl       = 'https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/download/v1.2.0/Sunshine-v1.2.0-public.zip'
-$ZipSha256    = 'bfa0c158c443f89953f6e5150a320e02be3c2904e8f3f4e43b5ba6bf5a9292a9'
+$Version      = 'v1.3.0-beta.20 (test)'
+$ZipUrl       = 'https://github.com/fbpinote-svg/0jayshop-sunshine-installer/releases/download/v1.3.0-beta.20/Sunshine-v1.3.0-beta.20-public.zip'
+$ZipSha256    = 'fa40256b8593d109bbb639eb4246bd87205f1a44c70cb06d45c2859842fbf477'
 
 function Say([string]$m, [string]$c = 'Gray') { Write-Host $m -ForegroundColor $c }
 function Done([int]$code) {
@@ -105,6 +109,9 @@ $installed = Find-Installed
 if (-not $Target) { $Target = if ($installed) { $installed } else { 'C:\Users\AdminDemo\Sunshine' } }
 Say "  Installed now : $(if ($installed) { $installed } else { '(nothing)' })"
 Say "  Install to    : $Target"
+$oldCfg = if ($installed) { [IO.Path]::Combine($installed, 'config') } else { '' }
+$keep   = ($Mode -ne 'clean') -and $oldCfg -and [IO.Directory]::Exists($oldCfg)
+Say "  Settings      : $(if ($keep) { 'kept' } elseif ($installed) { 'NOT kept' } else { 'new' })"
 Say "  Log           : $log"
 Say ''
 
@@ -154,6 +161,33 @@ function RunBat([string]$bat, [string]$phase) {
     LogLine "$phase exit=$LASTEXITCODE"
 }
 
+# --- save the settings first; stop before any change when that fails ---------
+function Get-Tree([string]$dir) {
+    $map = @{}
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force)) {
+        # a running Sunshine keeps writing its log
+        if ($f.Extension -ne '.log') { $map[$f.FullName.Substring($dir.Length)] = $f.Length }
+    }
+    return $map
+}
+$cfgBackup = ''
+if ($keep) {
+    $cfgBackup = "$($installed.TrimEnd('\'))-config-backup-$stamp"
+    try {
+        New-Item -ItemType Directory -Force -Path $cfgBackup | Out-Null
+        Get-ChildItem -LiteralPath $oldCfg -Force | Copy-Item -Destination $cfgBackup -Recurse -Force
+        $have = Get-Tree $cfgBackup
+        foreach ($k in (Get-Tree $oldCfg).Keys) { if (-not $have.ContainsKey($k)) { throw "not copied: $k" } }
+    } catch {
+        Say "  Could not save the current settings: $($_.Exception.Message)" 'Red'
+        Say '  Nothing was changed on this machine.' 'Red'
+        LogLine "config backup failed: $($_.Exception.Message)"
+        Done 1
+    }
+    Say "  OK   settings saved to $cfgBackup" 'Green'
+    LogLine "config saved to $cfgBackup"
+}
+
 # --- uninstall the old one (uninstaller from the NEW package) -----------------
 Say ''
 Say '--- installing ---' 'Cyan'
@@ -168,7 +202,24 @@ if ($installed -and (Test-Path -LiteralPath $Target)) {
 Say '  copying the new build...'
 New-Item -ItemType Directory -Force -Path $Target | Out-Null
 Copy-Item -Path (Join-Path $staging 'Sunshine\*') -Destination $Target -Recurse -Force
-if (-not (Test-Path (Join-Path $Target 'sunshine.exe'))) { Say '  Copy failed.' 'Red'; Done 1 }
+if (-not (Test-Path (Join-Path $Target 'sunshine.exe'))) { Say "  Copy failed. $(if ($cfgBackup) { "Your settings are in $cfgBackup" })" 'Red'; Done 1 }
+
+# --- put the settings back (before install_portable.bat, which only seeds the
+#     defaults on a machine that has no config yet) ------------------------------
+if ($cfgBackup) {
+    $cfgDir = Join-Path $Target 'config'
+    try {
+        New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
+        Get-ChildItem -LiteralPath $cfgBackup -Force | Copy-Item -Destination $cfgDir -Recurse -Force
+        Say '  OK   settings put back.' 'Green'
+        LogLine 'config restored'
+    } catch {
+        Say "  Could not put the settings back: $($_.Exception.Message)" 'Red'
+        Say "  They are safe in $cfgBackup" 'Red'
+        LogLine "config restore failed: $($_.Exception.Message)"
+        Done 1
+    }
+}
 
 # --- seed the REAL shop config, embedded in the command (never from GitHub) ---
 if ($ShopConfigB64.Count -ge 1) {
@@ -304,7 +355,7 @@ if ($code -eq 0 -and $missing -gt 0) { $code = 3 }
 Test-VirtualDisplay
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
-if (-not $ShopConfig -and $ShopConfigB64.Count -eq 0) {
+if (-not $cfgBackup -and -not $ShopConfig -and $ShopConfigB64.Count -eq 0) {
     Say ''
     Say '  No shop config was seeded. This machine will show the first-run' 'Yellow'
     Say '  web setup. To push the real IP map and login, re-run with' 'Yellow'
