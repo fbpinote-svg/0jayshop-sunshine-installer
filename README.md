@@ -1,6 +1,6 @@
 # 0JayShop Sunshine installer (test channel)
 
-This branch installs the **test version v1.3.0-beta.21** (new control panel and
+This branch installs the **test version v1.3.0-beta.22** (new control panel and
 web page). The stable version is on the `main` branch.
 
 An existing install keeps its settings; a copy of them is left next to the
